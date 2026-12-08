@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: CatalogueDetailFillSettings = {
 };
 
 /** The plugin's tab in the Obsidian settings window. */
-export class SampleSettingTab extends PluginSettingTab {
+export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 	plugin: CatalogueDetailFillPlugin;
 
 	constructor(app: App, plugin: CatalogueDetailFillPlugin) {

@@ -1,4 +1,3 @@
-import { request } from 'http';
 import { WebpageScraper } from '../src/scrape';
 import { GoodreadsExtractor } from '../src/goodreads';
 // import { Notice, requestUrl } from "obsidian";
@@ -10,13 +9,7 @@ jest.mock('obsidian', () => {
             return;
         }),
         requestUrl: jest.fn().mockImplementation(() => {
-            return {
-                // Add any methods or properties you want to mock
-                basename: 'mock-basename.md',
-                path: 'mock-path',
-                extension: 'md',
-                stat: jest.fn(),
-            };
+            return;
         }),
     };
 }, { virtual: true });
@@ -39,13 +32,13 @@ const DEFAULT_SETTINGS = {
 describe('WebpageScraper constructor validates link', () => {
     test('Throws error on invalid input link', () => {
         const wb = new WebpageScraper("abc", DEFAULT_SETTINGS);
-        expect(wb.setPlatform).toThrow();
+        expect(() => wb.setPlatform()).toThrow();
         expect(wb.platformExtractor).toBeNull();
     });
 
     test('Throws error on unsupported link', () => {
         const wb = new WebpageScraper("https://jestjs.io/docs/", DEFAULT_SETTINGS);
-        expect(wb.setPlatform).toThrow();
+        expect(() => wb.setPlatform()).toThrow();
         expect(wb.platformExtractor).toBeNull();
     });
 

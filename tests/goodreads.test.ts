@@ -2,6 +2,15 @@ import { GoodreadsExtractor } from "../src/goodreads";
 import * as fs from 'fs';
 import * as cheerio from "cheerio";
 
+// Mock the Obsidian module
+jest.mock('obsidian', () => {
+    return {
+        Notice: jest.fn().mockImplementation(() => {
+            return;
+        })
+    };
+}, { virtual: true });
+
 const SETTINGS_ALL_ON = {
     coverTemplate: `<div style="padding: 5% 20%; img { width: 100% !important; }"><img src={img}></div>`,
     summaryTemplate: "Summary:\n\n{summary}",
@@ -80,7 +89,8 @@ describe('Grouped detail extraction from Goodreads HTML', () => {
 
     test('partial HTML with all settings on', () => {
         const grExtractor = new GoodreadsExtractor(SETTINGS_ALL_ON);
-        expect(() => grExtractor.extractDetailsFromWebpage(dummyHTMLPartial)).toThrow();
+        grExtractor.extractDetailsFromWebpage(dummyHTMLPartial);
+        // expect(() => grExtractor.extractDetailsFromWebpage(dummyHTMLPartial)).toThrow();
         expect(grExtractor.properties).toEqual(
             {
                 'Title': 'Hopscotch',
@@ -102,7 +112,8 @@ describe('Grouped detail extraction from Goodreads HTML', () => {
 
     test('partial HTML with partial settings', () => {
         const grExtractor = new GoodreadsExtractor(SETTINGS_PARTIAL);
-        expect(() => grExtractor.extractDetailsFromWebpage(dummyHTMLPartial)).toThrow();
+        // expect(() => grExtractor.extractDetailsFromWebpage(dummyHTMLPartial)).toThrow();
+        grExtractor.extractDetailsFromWebpage(dummyHTMLPartial);
         expect(grExtractor.properties).toEqual({
             'Title': 'Hopscotch',
             'Author(s)': 'Julio Cortázar',
@@ -131,10 +142,10 @@ describe('Individual detail extraction from Goodreads HTML when details exist', 
         expect(grExtractor.getOriginalTitle($)).toEqual('Rayuela');
     });
     test('fetch publication year', () => {
-        expect(grExtractor.getPubYear($)).toEqual('1963');
+        expect(grExtractor.getPubYear($)).toEqual(1963);
     });
     test('fetch page count', () => {
-        expect(grExtractor.getPageCount($)).toEqual('576');
+        expect(grExtractor.getPageCount($)).toEqual(576);
     });
 })
 

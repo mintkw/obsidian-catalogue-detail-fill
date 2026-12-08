@@ -1,5 +1,5 @@
 import { MarkdownView, Modal, Notice, Plugin, Setting, TFile } from 'obsidian';
-import { DEFAULT_SETTINGS, CatalogueDetailFillSettings, SampleSettingTab } from './settings';
+import { DEFAULT_SETTINGS, CatalogueDetailFillSettings, CatalogueDetailFillSettingTab } from './settings';
 import { WebpageScraper } from './scrape';
 import { Properties } from './details';
 
@@ -37,7 +37,7 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 		})
 
 		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
+		this.addSettingTab(new CatalogueDetailFillSettingTab(this.app, this));
 	}
 
 	/**
@@ -70,18 +70,13 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 	async scrapeAndUpdateFile(link: string) {
 		const webpage = new WebpageScraper(link, this.settings);
 
-		try {
-			const properties = await webpage.extractAndFormatContentToWrite();
+		let properties = {};
 
-			// Process the returned Properties (dictionary) object into desired format
+		properties = await webpage.extractAndFormatContentToWrite();
+
+		// Process the returned Properties (dictionary) object into desired format
+		if (properties) {
 			this.updateFileWithFetchedDetails(properties);
-
-		} catch (e) {
-			if (typeof e === "string") {
-				new Notice(e.toUpperCase());
-			} else if (e instanceof Error) {
-				new Notice(e.message);
-			}
 		}
 	}
 
@@ -95,11 +90,15 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 
 		// Add the properties obtained by the web scraper to the file's frontmatter.
 		const frontMatterPromise = this.app.fileManager.processFrontMatter(file,
-			(frontmatter) => {
-				for (var key in properties) {
+			(frontmatter: { [id: string]: string | number | null }) => {
+				for (let key in properties) {
 					// Always skip the 'summary' and 'title' properties.
-					if (key == "Summary") continue;
-					frontmatter[key] = properties[key];
+					if (key == "Summary" || key == "Title") continue;
+					if (!properties[key]) {
+						frontmatter[key] = null;
+					} else {
+						frontmatter[key] = properties[key];
+					}
 				}
 			}
 		)
@@ -107,7 +106,7 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 		// Only continue after frontmatter processing function has returned.
 		frontMatterPromise.then((value) => {
 			// Build the content to write to the file body.
-			var bodyContent = "";
+			let bodyContent = "";
 			// Add cover image embed
 			if (this.settings.grCoverEmbed && properties["Cover"]) {
 				const cover = String(properties["Cover"]);
@@ -131,8 +130,13 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 						.renameFile(file, (file.parent?.path ?? "") + "/" + properties["Title"] + ".md")
 						.catch((error) => new Notice("Catalogue detail fill: Couldn't rename file with fetched title."));
 				}
-			})
-		})
+			}).catch((value) => {
+				return;
+			});
+
+		}).catch((value) => {
+			return;
+		});
 	}
 }
 
@@ -151,7 +155,7 @@ class LinkInputModal extends Modal {
 		// Create modal content
 		const { contentEl } = this;
 
-		var linkValue = "";
+		let linkValue = "";
 
 		new Setting(contentEl).setName('Enter source link').setHeading();
 
@@ -178,6 +182,8 @@ class LinkInputModal extends Modal {
 	/** Run the plugin's method to scrape the provided link. */
 	runScraping(link: string) {
 		this.close();
-		this.plugin.scrapeAndUpdateFile(link);
+		this.plugin.scrapeAndUpdateFile(link).catch((value) => {
+			return;
+		});
 	}
 }

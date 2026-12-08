@@ -1,5 +1,6 @@
 import { DetailExtractor } from "./details";
 import * as cheerio from "cheerio";
+import { Notice } from "obsidian";
 
 export class GoodreadsExtractor extends DetailExtractor {
     getters: { [id: string]: (selector: cheerio.CheerioAPI) => void } = {
@@ -29,9 +30,9 @@ export class GoodreadsExtractor extends DetailExtractor {
         // Iterate over a sequence of IDs which are shared between a getter dictionary
         // and a flag dictionary indicating whether that detail is wanted.
         // For each ID, if the corresponding flag is set, we run the corresponding getter.
-        var detailsNotFound = false;
-        var result;
-        for (var key in this.getters) {
+        let detailsNotFound = false;
+        let result;
+        for (let key in this.getters) {
             if (!this.flags[key]) continue;
 
             try {
@@ -40,15 +41,14 @@ export class GoodreadsExtractor extends DetailExtractor {
                 result = "";
             } finally {
                 if (!result) {
-                    console.log("Couldn't find " + key + " in HTML");
+                    // console.log("Couldn't find " + key + " in HTML");
                     detailsNotFound = true;
                 }
             }
         }
 
         if (detailsNotFound) {
-            throw Error("Catalogue detail fill: One or more details could not be retrieved. Please check input link.");
-            // new Notice("Catalogue detail fill: One or more details could not be retrieved. Please check input link.")
+            new Notice("Catalogue detail fill: One or more details could not be retrieved. Please check input link.")
         }
     }
 
@@ -77,6 +77,7 @@ export class GoodreadsExtractor extends DetailExtractor {
     }
 
     getOriginalTitle($: cheerio.CheerioAPI) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- the JSON is fetched dynamically from an external resource and its structure cannot be reliably predicted.
         const bookJson = JSON.parse($('script#__NEXT_DATA__').text()).props.pageProps.apolloState;
 
         // If there's a better way of doing this, I don't know it.
@@ -84,30 +85,37 @@ export class GoodreadsExtractor extends DetailExtractor {
         // but I don't know how to find out the exact ID that follows it.
         // There should only be one such key.
         const targetPrefix = 'Work:kca://work/';
-        var bookDetails;
-        for (var key in bookJson) {
+        let bookDetails;
+        for (let key in bookJson) {
             if (key.length > targetPrefix.length && key.slice(0, targetPrefix.length) == targetPrefix) {
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- the JSON is fetched dynamically from an external resource and its structure cannot be reliably predicted.
                 bookDetails = bookJson[key];
                 break;
             }
         }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- the JSON is fetched dynamically from an external resource and its structure cannot be reliably predicted.
         const originalTitle = bookDetails.details.originalTitle;
-        this.properties["Original title"] = originalTitle ?? "";
 
-        return originalTitle;
+        if (typeof originalTitle != "string") {
+            this.properties["Original title"] = "";
+        } else {
+            this.properties["Original title"] = String(originalTitle);
+        }
+
+        return this.properties["Original title"];
     }
 
     getPubYear($: cheerio.CheerioAPI) {
         const yearRegex = /[0-9]{4}$/;
-        const originalPubDate = $('[data-testid="publicationInfo"]').text().match(yearRegex)?.at(0);
-        this.properties["First published"] = Number(originalPubDate) ?? null;
+        const originalPubDate = Number($('[data-testid="publicationInfo"]').text().match(yearRegex)?.at(0));
+        this.properties["First published"] = originalPubDate;
         return originalPubDate;
     }
 
     getPageCount($: cheerio.CheerioAPI) {
         const pageRegex = /[0-9]*/;
-        const pageCount = $('[data-testid="pagesFormat"]').text().match(pageRegex)?.at(0);
-        this.properties["Page count"] = Number(pageCount) ?? null;
+        const pageCount = Number($('[data-testid="pagesFormat"]').text().match(pageRegex)?.at(0));
+        this.properties["Page count"] = pageCount;
         return pageCount;
     }
 }
