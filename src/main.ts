@@ -1,26 +1,14 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
-
-// Remember to rename these classes and interfaces!
+import { MarkdownView, Modal, Notice, Plugin, Setting, TFile } from 'obsidian';
+import { DEFAULT_SETTINGS, CatalogueDetailFillSettings, SampleSettingTab } from './settings';
+import { WebpageScraper } from './scrape';
+import { Properties } from './details';
 
 /**
  * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
+ * when the plugin is enabled and calls {@link CatalogueDetailFillPlugin.onload}.
  */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
+export default class CatalogueDetailFillPlugin extends Plugin {
+	settings!: CatalogueDetailFillSettings;
 
 	/**
 	 * Called when the plugin is enabled. Register commands, views and
@@ -30,77 +18,33 @@ export default class MyPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
-		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
+		// Register the main command of the plugin, which is to fill the catalogue note.
 		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
+			id: "fill-from-online-catalogue",
+			name: "Fill from online catalogue",
 			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
+				const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
+				const file = markdownView?.file;
 
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
+				// Do not show the command in the palette when the current view is not of a file.
+				if (!file) return false;
+
+				// Only open the modal if checking is false, i.e. we are not simply checking and want to run the command.
+				if (!checking) new LinkInputModal(this, file).open();
+
+				return true;
+			}
+		})
 
 		// This adds a settings tab so the user can configure various aspects of the plugin
 		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
-		);
 	}
 
 	/**
 	 * Called when the plugin is disabled. Anything registered with the
 	 * `register*` helpers is cleaned up automatically.
 	 */
-	onunload() {}
+	onunload() { }
 
 	/**
 	 * Loads the saved settings, filling in a default for every value that
@@ -110,7 +54,7 @@ export default class MyPlugin extends Plugin {
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
+			(await this.loadData()) as Partial<CatalogueDetailFillSettings>,
 		);
 	}
 
@@ -118,17 +62,122 @@ export default class MyPlugin extends Plugin {
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
+
+	/** 
+	 * Instantiates the scraper object, which fetches the values of the required properties.
+	 * The file's frontmatter and body are updated to contain these properties.
+	 */
+	async scrapeAndUpdateFile(link: string) {
+		const webpage = new WebpageScraper(link, this.settings);
+
+		try {
+			const properties = await webpage.extractAndFormatContentToWrite();
+
+			// Process the returned Properties (dictionary) object into desired format
+			this.updateFileWithFetchedDetails(properties);
+
+		} catch (e) {
+			if (typeof e === "string") {
+				new Notice(e.toUpperCase());
+			} else if (e instanceof Error) {
+				new Notice(e.message);
+			}
+		}
+	}
+
+	/** Updates the file to reflect a provided set of properties. */
+	updateFileWithFetchedDetails(properties: Properties): void {
+		// Get currently active file
+		const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
+		const file = markdownView?.file;
+
+		if (!file) return;
+
+		// Add the properties obtained by the web scraper to the file's frontmatter.
+		const frontMatterPromise = this.app.fileManager.processFrontMatter(file,
+			(frontmatter) => {
+				for (var key in properties) {
+					// Always skip the 'summary' and 'title' properties.
+					if (key == "Summary") continue;
+					frontmatter[key] = properties[key];
+				}
+			}
+		)
+
+		// Only continue after frontmatter processing function has returned.
+		frontMatterPromise.then((value) => {
+			// Build the content to write to the file body.
+			var bodyContent = "";
+			// Add cover image embed
+			if (this.settings.grCoverEmbed && properties["Cover"]) {
+				const cover = String(properties["Cover"]);
+				bodyContent += this.settings.coverTemplate.replace("{img}", cover);
+			}
+			if (this.settings.grSummary && properties["Summary"]) {
+				const summary = String(properties["Summary"]);
+				bodyContent += this.settings.summaryTemplate.replace("{summary}", summary);
+			}
+
+			// Write new content to the bottom of the note
+			const contentPromise = this.app.vault.process(file, (data) => {
+				return data + bodyContent;
+			})
+
+			// Only continue after new content has been written.
+			contentPromise.then((value) => {
+				// Rename file with found title.
+				if (this.settings.grTitle && properties["Title"]) {
+					this.app.fileManager
+						.renameFile(file, (file.parent?.path ?? "") + "/" + properties["Title"] + ".md")
+						.catch((error) => new Notice("Catalogue detail fill: Couldn't rename file with fetched title."));
+				}
+			})
+		})
+	}
 }
 
 /** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
+class LinkInputModal extends Modal {
+	plugin: CatalogueDetailFillPlugin;
+	file: TFile;
+
+	constructor(plugin: CatalogueDetailFillPlugin, file: TFile) {
+		super(plugin.app);
+		this.plugin = plugin;
+		this.file = file;
+	}
+
 	onOpen() {
+		// Create modal content
 		const { contentEl } = this;
-		contentEl.setText('Woah!');
+
+		var linkValue = "";
+
+		new Setting(contentEl).setName('Enter source link').setHeading();
+
+		new Setting(contentEl)
+			.addText((txt) => txt
+				.onChange(async (value) => {
+					linkValue = value;
+				}))
+			.addButton((btn) => btn
+				.setButtonText('Enter')
+				.onClick(async () => this.runScraping(linkValue)));
+
+		// When the enter key is clicked, close the modal and run the scraping code.
+		contentEl.addEventListener('keypress', (event) => {
+			if (event.key === 'Enter') this.runScraping(linkValue);
+		});
 	}
 
 	onClose() {
 		const { contentEl } = this;
 		contentEl.empty();
+	}
+
+	/** Run the plugin's method to scrape the provided link. */
+	runScraping(link: string) {
+		this.close();
+		this.plugin.scrapeAndUpdateFile(link);
 	}
 }

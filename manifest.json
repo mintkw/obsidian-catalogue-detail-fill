@@ -1,11 +1,9 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
+	"id": "catalogue-detail-fill",
+	"name": "Catalogue Detail Fill",
 	"version": "1.0.0",
 	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "Quickly add and populate properties for a catalogue item note with values found in an online cataloguing webpage such as Goodreads.",
+	"author": "KW",
 	"isDesktopOnly": false
 }

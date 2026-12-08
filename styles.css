@@ -6,3 +6,11 @@ available in the app when your plugin is enabled.
 If your plugin does not need CSS, delete this file.
 
 */
+
+.cdf-textarea-setting {
+  display: grid;
+}
+
+.cdf-textarea-input {
+  width: 100%;
+}
