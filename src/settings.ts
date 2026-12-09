@@ -8,13 +8,20 @@ export interface CatalogueDetailFillSettings {
 
 	// Goodreads settings
 	grTitle: boolean;
+	grTitleKey: string;
 	grAuthors: boolean;
+	grAuthorKey: string;
 	grCover: boolean;
+	grCoverKey: string;
 	grCoverEmbed: boolean;
 	grSummary: boolean;
+	grSummaryKey: string;
 	grOriginalTitle: boolean;
+	grOriginalTitleKey: string;
 	grPubYear: boolean;
+	grPubYearKey: string;
 	grPageCount: boolean;
+	grPageCountKey: string;
 }
 
 /** The value of each setting until the user changes it. */
@@ -23,13 +30,20 @@ export const DEFAULT_SETTINGS: CatalogueDetailFillSettings = {
 	summaryTemplate: "Summary:\n\n{summary}",
 
 	grTitle: true,
+	grTitleKey: "Title",
 	grAuthors: true,
+	grAuthorKey: "Author(s)",
 	grCover: true,
+	grCoverKey: "Cover",
 	grCoverEmbed: false,
 	grSummary: false,
+	grSummaryKey: "Summary",
 	grOriginalTitle: false,
+	grOriginalTitleKey: "Original title",
 	grPubYear: false,
-	grPageCount: false
+	grPubYearKey: "First published",
+	grPageCount: false,
+	grPageCountKey: "Page count"
 };
 
 /** The plugin's tab in the Obsidian settings window. */
@@ -105,7 +119,13 @@ export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Author(s)")
-			.setDesc("Search for author names (will be added to note frontmatter)")
+			.setDesc("Search for author names (will be added to note frontmatter with the provided key name)")
+			.addText((cb) => {
+				cb.setValue(this.plugin.settings.grAuthorKey).onChange(async (value) => {
+					this.plugin.settings.grAuthorKey = value;
+					await this.plugin.saveSettings();
+				})
+			})
 			.addToggle((cb) => {
 				cb.setValue(this.plugin.settings.grAuthors).onChange(async (value) => {
 					this.plugin.settings.grAuthors = value;
@@ -115,7 +135,13 @@ export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Cover")
-			.setDesc("Search for cover image url (will be added to note frontmatter)")
+			.setDesc("Search for cover image url (will be added to note frontmatter with the provided key name)")
+			.addText((cb) => {
+				cb.setValue(this.plugin.settings.grCoverKey).onChange(async (value) => {
+					this.plugin.settings.grCoverKey = value;
+					await this.plugin.saveSettings();
+				})
+			})
 			.addToggle((cb) => {
 				cb.setValue(this.plugin.settings.grCover).onChange(async (value) => {
 					this.plugin.settings.grCover = value;
@@ -145,7 +171,13 @@ export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Original title")
-			.setDesc("Search for original title (will be added to note frontmatter)")
+			.setDesc("Search for original title (will be added to note frontmatter with the provided key name)")
+			.addText((cb) => {
+				cb.setValue(this.plugin.settings.grOriginalTitleKey).onChange(async (value) => {
+					this.plugin.settings.grOriginalTitleKey = value;
+					await this.plugin.saveSettings();
+				})
+			})
 			.addToggle((cb) => {
 				cb.setValue(this.plugin.settings.grOriginalTitle).onChange(async (value) => {
 					this.plugin.settings.grOriginalTitle = value;
@@ -155,7 +187,13 @@ export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Publication year")
-			.setDesc("Search for year of first publication (will be added to note frontmatter)")
+			.setDesc("Search for year of first publication (will be added to note frontmatter with the provided key name)")
+			.addText((cb) => {
+				cb.setValue(this.plugin.settings.grPubYearKey).onChange(async (value) => {
+					this.plugin.settings.grPubYearKey = value;
+					await this.plugin.saveSettings();
+				})
+			})
 			.addToggle((cb) => {
 				cb.setValue(this.plugin.settings.grPubYear).onChange(async (value) => {
 					this.plugin.settings.grPubYear = value;
@@ -165,7 +203,13 @@ export class CatalogueDetailFillSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Page count")
-			.setDesc("Search for page count (will be added to note frontmatter)")
+			.setDesc("Search for page count (will be added to note frontmatter with the provided key name)")
+			.addText((cb) => {
+				cb.setValue(this.plugin.settings.grPageCountKey).onChange(async (value) => {
+					this.plugin.settings.grPageCountKey = value;
+					await this.plugin.saveSettings();
+				})
+			})
 			.addToggle((cb) => {
 				cb.setValue(this.plugin.settings.grPageCount).onChange(async (value) => {
 					this.plugin.settings.grPageCount = value;

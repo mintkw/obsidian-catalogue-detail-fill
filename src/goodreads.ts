@@ -54,25 +54,25 @@ export class GoodreadsExtractor extends DetailExtractor {
 
     getTitle($: cheerio.CheerioAPI) {
         const title = $('[data-testid="bookTitle"]').text();
-        this.properties["Title"] = title ?? "";
+        this.properties[this.settings.grTitleKey] = title ?? "";
         return title;
     }
 
     getAuthors($: cheerio.CheerioAPI) {
         const authors = $('.ContributorLinksList').text();
-        this.properties["Author(s)"] = authors ?? "";
+        this.properties[this.settings.grAuthorKey] = authors ?? "";
         return authors;
     }
 
     getCover($: cheerio.CheerioAPI) {
         const cover = $('img.ResponsiveImage').first().attr('src');
-        this.properties["Cover"] = cover ?? "";
+        this.properties[this.settings.grCoverKey] = cover ?? "";
         return cover;
     }
 
     getSummary($: cheerio.CheerioAPI) {
         const summary = $('.BookPageMetadataSection__description').find('.DetailsLayoutRightParagraph__widthConstrained > span').html();
-        this.properties["Summary"] = summary ?? "";
+        this.properties[this.settings.grSummaryKey] = summary ?? "";
         return summary;
     }
 
@@ -97,25 +97,25 @@ export class GoodreadsExtractor extends DetailExtractor {
         const originalTitle = bookDetails.details.originalTitle;
 
         if (typeof originalTitle != "string") {
-            this.properties["Original title"] = "";
+            this.properties[this.settings.grOriginalTitleKey] = "";
         } else {
-            this.properties["Original title"] = String(originalTitle);
+            this.properties[this.settings.grOriginalTitleKey] = String(originalTitle);
         }
 
-        return this.properties["Original title"];
+        return this.properties[this.settings.grOriginalTitleKey];
     }
 
     getPubYear($: cheerio.CheerioAPI) {
         const yearRegex = /[0-9]{4}$/;
         const originalPubDate = Number($('[data-testid="publicationInfo"]').text().match(yearRegex)?.at(0));
-        this.properties["First published"] = originalPubDate;
+        this.properties[this.settings.grPubYearKey] = originalPubDate;
         return originalPubDate;
     }
 
     getPageCount($: cheerio.CheerioAPI) {
         const pageRegex = /[0-9]*/;
         const pageCount = Number($('[data-testid="pagesFormat"]').text().match(pageRegex)?.at(0));
-        this.properties["Page count"] = pageCount;
+        this.properties[this.settings.grPageCountKey] = pageCount;
         return pageCount;
     }
 }

@@ -93,7 +93,7 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 			(frontmatter: { [id: string]: string | number | null }) => {
 				for (let key in properties) {
 					// Always skip the 'summary' and 'title' properties.
-					if (key == "Summary" || key == "Title") continue;
+					if (key == this.settings.grSummaryKey || key == this.settings.grTitleKey) continue;
 					if (!properties[key]) {
 						frontmatter[key] = null;
 					} else {
@@ -108,12 +108,12 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 			// Build the content to write to the file body.
 			let bodyContent = "";
 			// Add cover image embed
-			if (this.settings.grCoverEmbed && properties["Cover"]) {
-				const cover = String(properties["Cover"]);
+			if (this.settings.grCoverEmbed && properties[this.settings.grCoverKey]) {
+				const cover = String(properties[this.settings.grCoverKey]);
 				bodyContent += this.settings.coverTemplate.replace("{img}", cover);
 			}
-			if (this.settings.grSummary && properties["Summary"]) {
-				const summary = String(properties["Summary"]);
+			if (this.settings.grSummary && properties[this.settings.grSummaryKey]) {
+				const summary = String(properties[this.settings.grSummaryKey]);
 				bodyContent += this.settings.summaryTemplate.replace("{summary}", summary);
 			}
 
@@ -125,9 +125,9 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 			// Only continue after new content has been written.
 			contentPromise.then((value) => {
 				// Rename file with found title.
-				if (this.settings.grTitle && properties["Title"]) {
+				if (this.settings.grTitle && properties[this.settings.grTitleKey]) {
 					this.app.fileManager
-						.renameFile(file, (file.parent?.path ?? "") + "/" + properties["Title"] + ".md")
+						.renameFile(file, (file.parent?.path ?? "") + "/" + properties[this.settings.grTitleKey] + ".md")
 						.catch((error) => new Notice("Catalogue detail fill: Couldn't rename file with fetched title."));
 				}
 			}).catch((value) => {

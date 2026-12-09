@@ -20,13 +20,20 @@ const DEFAULT_SETTINGS = {
     summaryTemplate: "Summary:\n\n{summary}",
 
     grTitle: true,
+    grTitleKey: "Title",
     grAuthors: true,
+    grAuthorKey: "Author(s)",
     grCover: true,
+    grCoverKey: "Cover",
     grCoverEmbed: false,
     grSummary: false,
+    grSummaryKey: "Summary",
     grOriginalTitle: false,
+    grOriginalTitleKey: "Original title",
     grPubYear: false,
-    grPageCount: false
+    grPubYearKey: "First published",
+    grPageCount: false,
+    grPageCountKey: "Page count"
 };
 
 describe('WebpageScraper constructor validates link', () => {

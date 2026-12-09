@@ -16,13 +16,20 @@ const SETTINGS_ALL_ON = {
     summaryTemplate: "Summary:\n\n{summary}",
 
     grTitle: true,
+    grTitleKey: "Title",
     grAuthors: true,
+    grAuthorKey: "Author(s)",
     grCover: true,
+    grCoverKey: "Cover",
     grCoverEmbed: true,
     grSummary: true,
+    grSummaryKey: "Summary",
     grOriginalTitle: true,
+    grOriginalTitleKey: "Original title",
     grPubYear: true,
-    grPageCount: true
+    grPubYearKey: "First published",
+    grPageCount: true,
+    grPageCountKey: "Page count"
 };
 
 const SETTINGS_PARTIAL = {
@@ -30,13 +37,20 @@ const SETTINGS_PARTIAL = {
     summaryTemplate: "Summary:\n\n{summary}",
 
     grTitle: true,
+    grTitleKey: "Title",
     grAuthors: true,
+    grAuthorKey: "Author(s)",
     grCover: true,
+    grCoverKey: "Cover",
     grCoverEmbed: false,
     grSummary: false,
+    grSummaryKey: "Summary",
     grOriginalTitle: true,
+    grOriginalTitleKey: "Original title",
     grPubYear: false,
-    grPageCount: false
+    grPubYearKey: "First published",
+    grPageCount: false,
+    grPageCountKey: "Page count"
 };
 
 const SETTINGS_ALL_OFF = {
@@ -44,13 +58,20 @@ const SETTINGS_ALL_OFF = {
     summaryTemplate: "Summary:\n\n{summary}",
 
     grTitle: false,
+    grTitleKey: "Title",
     grAuthors: false,
+    grAuthorKey: "Author(s)",
     grCover: false,
+    grCoverKey: "Cover",
     grCoverEmbed: false,
     grSummary: false,
+    grSummaryKey: "Summary",
     grOriginalTitle: false,
+    grOriginalTitleKey: "Original title",
     grPubYear: false,
-    grPageCount: false
+    grPubYearKey: "First published",
+    grPageCount: false,
+    grPageCountKey: "Page count"
 };
 
 const dummyHTMLComplete = fs.readFileSync('./tests/test-data/dummy-html-complete.html', 'utf8');
