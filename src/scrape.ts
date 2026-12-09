@@ -31,6 +31,8 @@ export class WebpageScraper {
 
         const htmlContent = await this.fetchWebpage();
 
+        // this.fetchWebpage().then((htmlContent) => this.extractDetails(htmlContent));
+
         const properties = this.extractDetails(htmlContent);
 
         return properties;
@@ -55,10 +57,14 @@ export class WebpageScraper {
         try {
             const response = await requestUrl(this.link);
 
+            if(response.status != 200) {
+                throw new Error();
+            }
+
             return response.text;
 
         } catch {
-            new Notice("Catalogue detail fill: Couldn't connect to given url.");
+            new Notice("Catalogue detail fill: Couldn't connect to given url. Please check it or try again later.");
             return "";
         }
     }

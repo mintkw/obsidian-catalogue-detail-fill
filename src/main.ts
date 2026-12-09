@@ -75,7 +75,7 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 		properties = await webpage.extractAndFormatContentToWrite();
 
 		// Process the returned Properties (dictionary) object into desired format
-		if (properties) {
+		if (Object.keys(properties).length != 0) {
 			this.updateFileWithFetchedDetails(properties);
 		}
 	}
