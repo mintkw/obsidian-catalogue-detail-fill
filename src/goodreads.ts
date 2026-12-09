@@ -71,7 +71,7 @@ export class GoodreadsExtractor extends DetailExtractor {
     }
 
     getSummary($: cheerio.CheerioAPI) {
-        const summary = $('.DetailsLayoutRightParagraph__widthConstrained > span').html();
+        const summary = $('.BookPageMetadataSection__description').find('.DetailsLayoutRightParagraph__widthConstrained > span').html();
         this.properties["Summary"] = summary ?? "";
         return summary;
     }
