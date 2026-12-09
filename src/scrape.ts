@@ -57,13 +57,18 @@ export class WebpageScraper {
         try {
             const response = await requestUrl(this.link);
 
-            if(response.status != 200) {
-                throw new Error();
+            if (response.status != 200) {
+                throw new Error("Response code " + response.status);
             }
 
             return response.text;
 
-        } catch {
+        } catch (e) {
+            // if (typeof e === "string") {
+            //     console.log(e.toUpperCase());
+            // } else if (e instanceof Error) {
+            //     console.log(e.message);
+            // }
             new Notice("Catalogue detail fill: Couldn't connect to given url. Please check it or try again later.");
             return "";
         }
