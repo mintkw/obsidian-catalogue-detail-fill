@@ -1,6 +1,6 @@
 {
 	"name": "catalogue-detail-fill",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Obsidian plugin to quickly fill in details for a catalogue item note using values retrieved from a cataloguing webpage, e.g. Goodreads.",
 	"main": "main.js",
 	"scripts": {
