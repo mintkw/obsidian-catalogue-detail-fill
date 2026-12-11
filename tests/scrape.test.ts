@@ -1,6 +1,5 @@
 import { WebpageScraper } from '../src/scrape';
 import { GoodreadsExtractor } from '../src/goodreads';
-// import { Notice, requestUrl } from "obsidian";
 
 // Mock the Obsidian module
 jest.mock('obsidian', () => {
@@ -38,15 +37,11 @@ const DEFAULT_SETTINGS = {
 
 describe('WebpageScraper constructor validates link', () => {
     test('Throws error on invalid input link', () => {
-        const wb = new WebpageScraper("abc", DEFAULT_SETTINGS);
-        expect(() => wb.setPlatform()).toThrow();
-        expect(wb.platformExtractor).toBeNull();
+        expect(() => new WebpageScraper("abc", DEFAULT_SETTINGS)).toThrow();
     });
 
     test('Throws error on unsupported link', () => {
-        const wb = new WebpageScraper("https://jestjs.io/docs/", DEFAULT_SETTINGS);
-        expect(() => wb.setPlatform()).toThrow();
-        expect(wb.platformExtractor).toBeNull();
+        expect(() => new WebpageScraper("https://jestjs.io/docs/", DEFAULT_SETTINGS)).toThrow();
     });
 
     test('Accepts valid Goodreads link', () => {

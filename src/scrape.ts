@@ -11,15 +11,7 @@ export class WebpageScraper {
     constructor(link: string, settings: CatalogueDetailFillSettings) {
         this.link = link;
         this.settings = settings;
-        try {
-            this.setPlatform();
-        } catch (e) {
-            if (typeof e === "string") {
-                new Notice(e.toUpperCase());
-            } else if (e instanceof Error) {
-                new Notice(e.message);
-            }
-        }
+        this.setPlatform();
     }
 
     /** Fetches the webpage at the given link, extracts the desired properties from it and returns those as a dictionary. */
@@ -30,8 +22,6 @@ export class WebpageScraper {
         }
 
         const htmlContent = await this.fetchWebpage();
-
-        // this.fetchWebpage().then((htmlContent) => this.extractDetails(htmlContent));
 
         const properties = this.extractDetails(htmlContent);
 
@@ -48,30 +38,20 @@ export class WebpageScraper {
         if (domain == "goodreads") {
             this.platformExtractor = new GoodreadsExtractor(this.settings);
         } else {
-            throw Error("Catalogue detail fill: Given URL is not of a supported platform (Goodreads)");
+            throw new Error("Given URL is not of a supported platform (Goodreads)");
         }
     }
 
     /** Requests the web resource at the given link and returns its HTML response. */
     private async fetchWebpage() {
-        try {
-            const response = await requestUrl(this.link);
+        new Notice("Catalogue detail fill: Sending web request...");
+        const response = await requestUrl(this.link);
 
-            if (response.status != 200) {
-                throw new Error("Response code " + response.status);
-            }
-
-            return response.text;
-
-        } catch (e) {
-            // if (typeof e === "string") {
-            //     console.log(e.toUpperCase());
-            // } else if (e instanceof Error) {
-            //     console.log(e.message);
-            // }
-            new Notice("Catalogue detail fill: Couldn't connect to given url. Please check it or try again later.");
-            return "";
+        if (response.status != 200) {
+            throw new Error("Request to webpage failed [" + response.status + "]. If this recurs you may have exceeded a request limit imposed by Goodreads, and will have to try again in 5-10 minutes.");
         }
+
+        return response.text;
     }
 
     /** Extracts the desired platform-specific properties from the webpage's HTML response. */

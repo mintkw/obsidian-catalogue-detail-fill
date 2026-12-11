@@ -130,11 +130,11 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 						.renameFile(file, (file.parent?.path ?? "") + "/" + properties[this.settings.grTitleKey] + ".md")
 						.catch((error) => new Notice("Catalogue detail fill: Couldn't rename file with fetched title."));
 				}
-			}).catch((value) => {
+			}).catch((error) => {
 				return;
 			});
 
-		}).catch((value) => {
+		}).catch((error) => {
 			return;
 		});
 	}
@@ -166,11 +166,16 @@ class LinkInputModal extends Modal {
 				}))
 			.addButton((btn) => btn
 				.setButtonText('Enter')
-				.onClick(async () => this.runScraping(linkValue)));
+				.onClick(async () => this.enterLink(linkValue, alertBox)));
+
+		// A text box at the bottom to display information.
+		const alertBox = new Setting(contentEl);
 
 		// When the enter key is clicked, close the modal and run the scraping code.
 		contentEl.addEventListener('keypress', (event) => {
-			if (event.key === 'Enter') this.runScraping(linkValue);
+			if (event.key === 'Enter') {
+				this.enterLink(linkValue, alertBox);
+			}
 		});
 	}
 
@@ -180,10 +185,18 @@ class LinkInputModal extends Modal {
 	}
 
 	/** Run the plugin's method to scrape the provided link. */
-	runScraping(link: string) {
-		this.close();
-		this.plugin.scrapeAndUpdateFile(link).catch((value) => {
-			return;
-		});
+	enterLink(link: string, alertBox: Setting) {
+		alertBox.setDesc("");
+
+		this.plugin.scrapeAndUpdateFile(link).then(
+			(value) => { this.close(); }, // fulfilment
+			(error) => { // rejection
+				if (typeof error === "string") {
+					alertBox.setDesc("Error: " + error);
+				} else if (error instanceof Error) {
+					alertBox.setDesc("Error: " + error.message);
+				}
+			}
+		)
 	}
 }
