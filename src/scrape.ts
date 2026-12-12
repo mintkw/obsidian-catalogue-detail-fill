@@ -1,7 +1,7 @@
 import { Notice, requestUrl } from "obsidian";
 import { GoodreadsExtractor } from "./goodreads";
-import { Properties, DetailExtractor } from "./details";
-import { CatalogueDetailFillSettings } from "./settings";
+import { type Properties, DetailExtractor } from "./details";
+import type { CatalogueDetailFillSettings } from "./settings";
 
 export class WebpageScraper {
     link: string;

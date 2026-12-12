@@ -1,4 +1,4 @@
-import { CatalogueDetailFillSettings } from "./settings";
+import type { CatalogueDetailFillSettings } from "./settings";
 
 export type Properties = { [key: string]: string | number | null; };
 
