@@ -1,9 +1,8 @@
-import { ButtonComponent, MarkdownView, Modal, Notice, Plugin, requestUrl, Setting } from 'obsidian';
+import { MarkdownView, Notice, Plugin } from 'obsidian';
 import { DEFAULT_SETTINGS, type CatalogueDetailFillSettings, CatalogueDetailFillSettingTab } from './settings';
 import { WebpageScraper } from './scrape';
 import type { Properties } from './details';
-import SearchResult from './components/SearchResult.svelte';
-import { mount, unmount } from 'svelte';
+import { LinkInputModal, GoodreadsSearchModal } from './modal';
 
 
 /**
@@ -50,7 +49,7 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 				if (!file) return false;
 
 				// Only open the modal if checking is false, i.e. we are not simply checking and want to run the command.
-				if (!checking) new SearchTestModal(this).open();
+				if (!checking) new GoodreadsSearchModal(this).open();
 
 				return true;
 			}
@@ -157,199 +156,5 @@ export default class CatalogueDetailFillPlugin extends Plugin {
 		}).catch((error) => {
 			return;
 		});
-	}
-}
-
-interface GoodreadsSearchResult {
-	author: {name: string},
-	bookTitleBare: string,
-	imageUrl: string,
-	bookUrl: string
-}
-
-class SearchTestModal extends Modal {
-	plugin: CatalogueDetailFillPlugin;
-	searchResults: (ReturnType<typeof SearchResult> | undefined)[] = [];
-
-	constructor(plugin: CatalogueDetailFillPlugin) {
-		super(plugin.app);
-		this.plugin = plugin;
-	}
-
-	onOpen() {
-		// Create modal content
-		const { contentEl } = this;
-
-		let linkValue = "";
-
-		new Setting(contentEl).setName('Search book title on Goodreads').setHeading();
-
-		const inputSetting = new Setting(contentEl)
-			.addText((txt) => txt
-				.onChange(async (value) => {
-					linkValue = value;
-				}));
-
-		const resultsDiv = contentEl.createDiv();
-		resultsDiv.classList.add("cdf-search-results");
-
-		const searchButton = new ButtonComponent(inputSetting.controlEl);
-		searchButton.setButtonText('Enter').onClick(async () => this.searchTitle(linkValue, resultsDiv));
-
-		// A text box at the bottom to display information.
-		const alertBox = contentEl.createDiv();
-		alertBox.classList.add("cdf-link-input-alert");
-
-		// When the enter key is clicked, close the modal and run the scraping code.
-		contentEl.addEventListener('keypress', (event) => {
-			if (event.key === 'Enter') {
-				this.searchTitle(linkValue, resultsDiv).then(
-					(value) => { return; }, // fulfilment
-					(error) => { // rejection
-						if (typeof error === "string") {
-							alertBox.setText("Error: " + error);
-						} else if (error instanceof Error) {
-							alertBox.setText("Error: " + error.message);
-						}
-					}
-				);
-			}
-		});
-	}
-
-	onClose() {
-		const { contentEl } = this;
-		this.clearSearchResults();
-		contentEl.empty();
-	}
-
-	clearSearchResults() {
-		for (let i = 0; i < this.searchResults.length; i++) {
-			let component = this.searchResults[i];
-			if (component) {
-				void unmount(component);
-			}
-		}
-		this.searchResults = [];
-	}
-
-	async searchTitle(link: string, resultsDiv: HTMLDivElement) {
-		// Unmount any existing search result components
-		this.clearSearchResults();
-
-		resultsDiv.empty();
-
-		const { contentEl } = this;
-		const response = await requestUrl("https://www.goodreads.com/book/auto_complete?format=json&q=" + link);
-
-		const responseJson = response.json as GoodreadsSearchResult[];
-		// console.log(responseJson);
-
-		// A text box at the bottom to display information.
-		const alertBox = contentEl.createDiv();
-		alertBox.classList.add("cdf-link-input-alert");
-
-		for (let i = 0; i < responseJson.length; i++) {
-			const authorName: string = responseJson[i]?.author.name ?? "(Author unknown)";
-			const bookTitle: string = responseJson[i]?.bookTitleBare ?? "(Title unknown)";
-			const imageUrl: string = responseJson[i]?.imageUrl ?? "";
-
-			let bookUrl = responseJson[i]?.bookUrl;
-			if (!bookUrl) {
-				continue;
-			}
-
-			bookUrl = "https://www.goodreads.com" + bookUrl;
-			let resultDiv = resultsDiv.createDiv();
-			let component = mount(SearchResult, {
-				target: resultDiv,
-				props: {
-					imgUrl: imageUrl,
-					title: bookTitle,
-					author: authorName,
-				},
-			});
-			this.searchResults.push(component);
-
-			// resultDiv.setText(bookTitle + ", by " + authorName);
-			resultDiv.addEventListener('click', (value) => this.enterLink(bookUrl, alertBox))
-			// resultDiv.classList.add("cdf-search-result");
-		}
-	}
-
-	/** Run the plugin's method to scrape the provided link. */
-	enterLink(link: string, alertBox: HTMLDivElement) {
-		alertBox.setText("");
-
-		this.plugin.scrapeAndUpdateFile(link).then(
-			(value) => { this.close(); }, // fulfilment
-			(error) => { // rejection
-				if (typeof error === "string") {
-					alertBox.setText("Error: " + error);
-				} else if (error instanceof Error) {
-					alertBox.setText("Error: " + error.message);
-				}
-			}
-		)
-	}
-}
-
-/** A modal that shows a short message, opened by the sample commands. */
-class LinkInputModal extends Modal {
-	plugin: CatalogueDetailFillPlugin;
-
-	constructor(plugin: CatalogueDetailFillPlugin) {
-		super(plugin.app);
-		this.plugin = plugin;
-	}
-
-	onOpen() {
-		// Create modal content
-		const { contentEl } = this;
-
-		let linkValue = "";
-
-		new Setting(contentEl).setName('Enter source link').setHeading();
-
-		new Setting(contentEl)
-			.addText((txt) => txt
-				.onChange(async (value) => {
-					linkValue = value;
-				}))
-			.addButton((btn) => btn
-				.setButtonText('Enter')
-				.onClick(async () => this.enterLink(linkValue, alertBox)));
-
-		// A text box at the bottom to display information.
-		const alertBox = contentEl.createDiv();
-		alertBox.classList.add("cdf-link-input-alert");
-
-		// When the enter key is clicked, close the modal and run the scraping code.
-		contentEl.addEventListener('keypress', (event) => {
-			if (event.key === 'Enter') {
-				this.enterLink(linkValue, alertBox);
-			}
-		});
-	}
-
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
-	}
-
-	/** Run the plugin's method to scrape the provided link. */
-	enterLink(link: string, alertBox: HTMLDivElement) {
-		alertBox.setText("");
-
-		this.plugin.scrapeAndUpdateFile(link).then(
-			(value) => { this.close(); }, // fulfilment
-			(error) => { // rejection
-				if (typeof error === "string") {
-					alertBox.setText("Error: " + error);
-				} else if (error instanceof Error) {
-					alertBox.setText("Error: " + error.message);
-				}
-			}
-		)
 	}
 }
